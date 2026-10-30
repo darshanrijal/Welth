@@ -9,14 +9,14 @@ const server = Bun.serve({
   async fetch(req) {
     const url = new URL(req.url);
 
-    if (!url.pathname.startsWith("/api")) {
+    if (!url.pathname.startsWith("/trpc")) {
       return new Response("Not Found", {
         status: 404,
       });
     }
 
     return fetchRequestHandler({
-      endpoint: "/api",
+      endpoint: "/trpc",
       req,
       router: appRouter,
 

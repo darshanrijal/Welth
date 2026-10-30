@@ -1,5 +1,5 @@
 {
-  "name": "backend",
+  "name": "@repo/server",
   "module": "index.ts",
   "type": "module",
   "private": true,
@@ -18,5 +18,11 @@
     "@trpc/server": "^11",
     "superjson": "^2.2.6",
     "zod": "^4.6.7"
+  },
+  "exports": {
+    "./router": {
+      "types": "./api/root.ts",
+      "default": "./api/root.ts"
+    }
   }
 }
