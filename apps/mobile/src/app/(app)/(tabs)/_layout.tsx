@@ -2,10 +2,22 @@ import { NativeTabs } from "expo-router/native-tabs";
 import { DynamicColorIOS, Platform, useColorScheme } from "react-native";
 
 // colors from global.css
-const iosSelected = DynamicColorIOS({ light: "#16A34A", dark: "#34D399" });
-const iosMuted = DynamicColorIOS({ light: "#5B7468", dark: "#8AA396" });
-const iosBackground = DynamicColorIOS({ light: "#F6FBF8", dark: "#0B1F16" });
-const iosShadow = DynamicColorIOS({ light: "#DCEFE4", dark: "#0B1F16" });
+const iosSelected =
+  Platform.OS === "ios"
+    ? DynamicColorIOS({ light: "#16A34A", dark: "#34D399" })
+    : "#16A34A";
+const iosMuted =
+  Platform.OS === "ios"
+    ? DynamicColorIOS({ light: "#5B7468", dark: "#8AA396" })
+    : "#5B7468";
+const iosBackground =
+  Platform.OS === "ios"
+    ? DynamicColorIOS({ light: "#F6FBF8", dark: "#0B1F16" })
+    : "#F6FBF8";
+const iosShadow =
+  Platform.OS === "ios"
+    ? DynamicColorIOS({ light: "#DCEFE4", dark: "#0B1F16" })
+    : "#DCEFE4";
 
 export default function TabLayout() {
   const isDark = useColorScheme() === "dark";

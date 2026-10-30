@@ -7,6 +7,7 @@ import superjson from "superjson";
 
 import type { AppRouter } from "@repo/server/router";
 
+import { authClient } from "@/lib/auth-client";
 import { TRPCProvider } from "@/lib/trpc";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
@@ -40,9 +41,8 @@ export function TRPCProviderWrapper({
           transformer: superjson,
 
           async headers() {
-            return {
-              // TODO: authentication headers here.
-            };
+            const cookies = await authClient.getCookie();
+            return cookies ? { Cookie: cookies } : {};
           },
         }),
       ],

@@ -9,13 +9,21 @@
     "check-types": "tsc --noEmit"
   },
   "devDependencies": {
-    "@types/bun": "latest"
+    "@types/bun": "latest",
+    "@types/pg": "^8.23.1",
+    "prisma": "^7.10.1"
   },
   "peerDependencies": {
     "typescript": "^7"
   },
   "dependencies": {
+    "@better-auth/expo": "^1.7.14",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "7",
     "@trpc/server": "^11",
+    "better-auth": "^1.7.14",
+    "dotenv": "^18.0.9",
+    "pg": "^8.23.1",
     "superjson": "^2.2.6",
     "zod": "^4.6.7"
   },

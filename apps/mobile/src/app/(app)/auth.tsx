@@ -1,12 +1,77 @@
+import { authClient } from "@/lib/auth-client";
 import { GlassView, isGlassEffectAPIAvailable } from "expo-glass-effect";
 import { Image } from "expo-image";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const googleIconSource = require("@/assets/images/google-icon.svg");
 
+function GoogleButtonContent({ loading }: { loading: boolean }) {
+  return (
+    <>
+      {loading ? (
+        <ActivityIndicator size="small" colorClassName="accent-primary" />
+      ) : (
+        <Image
+          source={googleIconSource}
+          style={styles.googleIcon}
+          contentFit="contain"
+        />
+      )}
+      <Text
+        numberOfLines={1}
+        className="text-foreground text-base font-semibold"
+      >
+        {loading ? "Signing in…" : "Continue with Google"}
+      </Text>
+    </>
+  );
+}
+
 export default function AuthScreen() {
   const hasLiquidGlass = Platform.OS === "ios" && isGlassEffectAPIAvailable();
+  const [isSigningIn, setIsSigningIn] = useState(false);
+
+  const handleSignIn = async () => {
+    if (isSigningIn) {
+      return;
+    }
+
+    setIsSigningIn(true);
+
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/(app)/(tabs)",
+      });
+
+      if (error) {
+        Alert.alert(
+          "Sign in failed",
+          error.message || "Please try again in a moment.",
+        );
+        return;
+      }
+    } catch (error) {
+      Alert.alert(
+        "Sign in failed",
+        error instanceof Error
+          ? error.message
+          : "Something went wrong. Please try again.",
+      );
+    } finally {
+      setIsSigningIn(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -36,43 +101,37 @@ export default function AuthScreen() {
               isInteractive
             >
               <Pressable
-                style={styles.glassPressable}
+                style={[
+                  styles.glassPressable,
+                  isSigningIn && styles.buttonDisabled,
+                ]}
                 accessibilityRole="button"
                 accessibilityLabel="Continue with Google"
+                accessibilityState={{
+                  busy: isSigningIn,
+                  disabled: isSigningIn,
+                }}
+                disabled={isSigningIn}
+                onPress={handleSignIn}
               >
-                <Image
-                  source={googleIconSource}
-                  style={styles.googleIcon}
-                  contentFit="contain"
-                />
-                <Text
-                  numberOfLines={1}
-                  className="text-foreground text-base font-semibold"
-                >
-                  Continue with Google
-                </Text>
+                <GoogleButtonContent loading={isSigningIn} />
               </Pressable>
             </GlassView>
           ) : (
             <Pressable
               className="border-border bg-card h-14 w-full flex-row items-center justify-center gap-3 rounded-full border"
+              style={isSigningIn ? styles.buttonDisabled : undefined}
               accessibilityRole="button"
               accessibilityLabel="Continue with Google"
+              accessibilityState={{ busy: isSigningIn, disabled: isSigningIn }}
+              disabled={isSigningIn}
+              onPress={handleSignIn}
             >
-              <Image
-                source={googleIconSource}
-                style={styles.googleIcon}
-                contentFit="contain"
-              />
-              <Text
-                numberOfLines={1}
-                className="text-foreground text-base font-semibold"
-              >
-                Continue with Google
-              </Text>
+              <GoogleButtonContent loading={isSigningIn} />
             </Pressable>
           )}
 
+          {/* TODO: Create a ToS and Privacy page later */}
           <Text className="text-subtle mt-6 px-6 text-center text-xs leading-5">
             By continuing you agree to our{" "}
             <Text className="text-foreground font-semibold">
@@ -139,5 +198,8 @@ const styles = StyleSheet.create({
   googleIcon: {
     width: 20,
     height: 20,
+  },
+  buttonDisabled: {
+    opacity: 0.6,
   },
 });
