@@ -8,7 +8,7 @@ export function useAccountQuery() {
 
   return useQuery(
     trpc.account.getAccounts.queryOptions(undefined, {
-      enabled: !!data?.user,
+      enabled: !!data,
     }),
   );
 }

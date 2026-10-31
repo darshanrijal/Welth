@@ -1,13 +1,17 @@
+import { BudgetModal } from "@/components/budget-modal";
+import { getCurrency } from "@/components/currency-picker";
+import { ExpensePieChart, type PieSlice } from "@/components/expense-pie-chart";
 import { SafeAreaView } from "@/components/Styled_SAV";
 import { CATEGORIES, type CategoryKey } from "@/constants";
 import { useAccountQuery } from "@/hooks/use-account-query";
 import { useBudgetQuery } from "@/hooks/use-budget-query";
 import { useTransactionsQuery } from "@/hooks/use-transactions-query";
 import { authClient } from "@/lib/auth-client";
+import { formatMoney } from "@/lib/format";
 import { format, isSameMonth, isToday, isYesterday } from "date-fns";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -38,27 +42,6 @@ const QUICK_ACTIONS = [
     color: "#3DDC84",
   },
 ] as const;
-
-const currencyFormatters = new Map<string, Intl.NumberFormat>();
-
-function formatMoney(amount: number, currency: string) {
-  let formatter = currencyFormatters.get(currency);
-
-  if (!formatter) {
-    try {
-      formatter = new Intl.NumberFormat("en-US", {
-        style: "currency",
-        currency,
-        maximumFractionDigits: 2,
-      });
-      currencyFormatters.set(currency, formatter);
-    } catch {
-      return `${currency} ${amount.toFixed(2)}`;
-    }
-  }
-
-  return formatter.format(amount);
-}
 
 function formatTransactionDate(date: Date) {
   if (isToday(date)) {
@@ -94,6 +77,7 @@ export default function Index() {
   } = useTransactionsQuery({});
 
   const { data: budget, refetch: refetchBudget } = useBudgetQuery();
+  const [budgetModalOpen, setBudgetModalOpen] = useState(false);
 
   const loading = sessionPending || accountsLoading || transactionsLoading;
   const refetching = accountsRefetching || transactionsRefetching;
@@ -159,12 +143,42 @@ export default function Index() {
     return Object.entries(totals)
       .filter((entry): entry is [CategoryKey, number] => entry[1] > 0)
       .sort((a, b) => b[1] - a[1])
-      .map(([category, amount]) => ({
-        category,
-        amount,
-        color: getCategory(category).color,
-      }));
+      .map(([category, amount]) => {
+        const config = getCategory(category);
+
+        return {
+          category,
+          label: config.label,
+          icon: config.icon,
+          amount,
+          color: config.color,
+        };
+      });
   }, [monthTransactions]);
+
+  const pieSlices = useMemo(() => {
+    const slices: PieSlice[] = expenseBreakdown.slice(0, 4).map((item) => ({
+      key: item.category as string,
+      label: item.label,
+      amount: item.amount,
+      color: item.color,
+    }));
+
+    const rest = expenseBreakdown
+      .slice(4)
+      .reduce((sum, item) => sum + item.amount, 0);
+
+    if (rest > 0) {
+      slices.push({
+        key: "other-categories",
+        label: "Other categories",
+        amount: rest,
+        color: "#BDC3C7",
+      });
+    }
+
+    return slices;
+  }, [expenseBreakdown]);
 
   if (loading) {
     return (
@@ -179,6 +193,7 @@ export default function Index() {
   }
 
   const currency = session.user.currency;
+  const currencyInfo = getCurrency(currency);
   const firstName = session.user.name?.trim().split(/\s+/)[0] || "there";
   const initial = firstName.charAt(0).toUpperCase();
   const monthLabel = format(now, "MMMM");
@@ -189,6 +204,13 @@ export default function Index() {
     hasBudget && monthExpense > 0 ? (monthExpense / budgetAmount) * 100 : 0;
   const budgetBarWidth = Math.min(budgetPercent, 100);
   const isOverBudget = hasBudget && monthExpense > budgetAmount;
+  const isNearBudget = hasBudget && !isOverBudget && budgetPercent >= 75;
+
+  const budgetStateLabel = isOverBudget
+    ? "Over budget"
+    : isNearBudget
+      ? "Almost there"
+      : "On track";
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
@@ -299,20 +321,43 @@ export default function Index() {
           </View>
 
           {hasBudget ? (
-            <View className="mt-3 rounded-2xl bg-white/10 p-3.5">
+            <Pressable
+              className="mt-3 rounded-2xl bg-white/10 p-3.5"
+              accessibilityRole="button"
+              accessibilityLabel={`Monthly budget, ${formatMoney(
+                monthExpense,
+                currency,
+              )} of ${formatMoney(budgetAmount, currency)} spent. Tap to edit.`}
+              onPress={() => setBudgetModalOpen(true)}
+            >
               <View className="flex-row items-center justify-between">
                 <Text className="text-[11px] font-semibold tracking-wider text-white/60 uppercase">
                   Monthly budget
                 </Text>
-                <Text
-                  className={
-                    isOverBudget
-                      ? "text-error text-[11px] font-semibold tabular-nums"
-                      : "text-[11px] font-semibold text-white/80 tabular-nums"
-                  }
-                >
-                  {Math.round(budgetPercent)}%
-                </Text>
+                <View className="flex-row items-center gap-2">
+                  <Text
+                    className={
+                      isOverBudget
+                        ? "text-error text-[11px] font-medium"
+                        : isNearBudget
+                          ? "text-warning text-[11px] font-medium"
+                          : "text-[11px] font-medium text-white/70"
+                    }
+                  >
+                    {budgetStateLabel}
+                  </Text>
+                  <Text
+                    className={
+                      isOverBudget
+                        ? "text-error text-[11px] font-semibold tabular-nums"
+                        : isNearBudget
+                          ? "text-warning text-[11px] font-semibold tabular-nums"
+                          : "text-[11px] font-semibold text-white/80 tabular-nums"
+                    }
+                  >
+                    {Math.round(budgetPercent)}%
+                  </Text>
+                </View>
               </View>
 
               <View className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/15">
@@ -320,24 +365,52 @@ export default function Index() {
                   className={
                     isOverBudget
                       ? "bg-error h-full rounded-full"
-                      : "bg-primary h-full rounded-full"
+                      : isNearBudget
+                        ? "bg-warning h-full rounded-full"
+                        : "bg-primary h-full rounded-full"
                   }
                   style={{ width: `${budgetBarWidth}%` }}
                 />
               </View>
 
               <View className="mt-2 flex-row items-center justify-between">
-                <Text className="text-[11px] text-white/60 tabular-nums">
-                  {isOverBudget
-                    ? `Over by ${formatMoney(monthExpense - budgetAmount, currency)}`
-                    : `${formatMoney(monthExpense, currency)} spent`}
+                <Text className="text-[11px] text-white/70 tabular-nums">
+                  {formatMoney(monthExpense, currency)} of{" "}
+                  {formatMoney(budgetAmount, currency)} spent
                 </Text>
-                <Text className="text-[11px] text-white/60 tabular-nums">
-                  {formatMoney(budgetAmount, currency)} budget
+                <Text className="text-[11px] text-white/50 tabular-nums">
+                  {isOverBudget
+                    ? `${formatMoney(
+                        monthExpense - budgetAmount,
+                        currency,
+                      )} over`
+                    : `${formatMoney(
+                        budgetAmount - monthExpense,
+                        currency,
+                      )} left`}
                 </Text>
               </View>
-            </View>
-          ) : null}
+            </Pressable>
+          ) : (
+            <Pressable
+              className="mt-3 flex-row items-center justify-between rounded-2xl border border-dashed border-white/25 bg-white/5 p-3.5"
+              accessibilityRole="button"
+              accessibilityLabel="Set a monthly budget"
+              onPress={() => setBudgetModalOpen(true)}
+            >
+              <View className="flex-1 pr-3">
+                <Text className="text-xs font-semibold text-white">
+                  Set a monthly budget
+                </Text>
+                <Text className="mt-0.5 text-[11px] leading-4 text-white/50">
+                  Track how much you can spend this month
+                </Text>
+              </View>
+              <View className="h-8 w-8 items-center justify-center rounded-full bg-white/10">
+                <Text className="text-base font-semibold text-white">＋</Text>
+              </View>
+            </Pressable>
+          )}
         </View>
 
         <View className="mt-5 flex-row gap-3">
@@ -370,6 +443,36 @@ export default function Index() {
           ))}
         </View>
 
+        <Pressable
+          className="border-border bg-card mt-5 flex-row items-center rounded-3xl border p-4"
+          accessibilityRole="button"
+          accessibilityLabel="Ask AI anything about your transactions"
+          onPress={() => router.navigate("/(app)/(tabs)/assistant")}
+        >
+          <View className="bg-primary-soft h-11 w-11 items-center justify-center rounded-full">
+            <Text className="text-lg">✨</Text>
+          </View>
+
+          <View className="ml-3 flex-1">
+            <View className="flex-row items-center gap-2">
+              <Text className="text-foreground text-sm font-semibold">
+                Ask AI about your money
+              </Text>
+              <View className="bg-primary-soft rounded-full px-2 py-0.5">
+                <Text className="text-accent text-[10px] font-bold tracking-wide uppercase">
+                  AI
+                </Text>
+              </View>
+            </View>
+            <Text className="text-subtle mt-0.5 text-xs leading-4">
+              “How much did I spend on food?” — get instant answers about your
+              transactions.
+            </Text>
+          </View>
+
+          <Text className="text-muted ml-2 text-xl">›</Text>
+        </Pressable>
+
         <View className="bg-card border-border mt-5 rounded-3xl border p-5">
           <View className="flex-row items-center justify-between">
             <Text className="text-foreground text-base font-semibold">
@@ -387,38 +490,33 @@ export default function Index() {
             </View>
           ) : (
             <>
-              <View className="bg-input mt-4 h-2.5 flex-row overflow-hidden rounded-full">
-                {expenseBreakdown.map((item) => (
-                  <View
-                    key={item.category}
-                    style={{
-                      flex: item.amount,
-                      backgroundColor: item.color,
-                    }}
-                  />
-                ))}
+              <View className="mt-4 items-center">
+                <ExpensePieChart slices={pieSlices} currency={currency} />
               </View>
 
-              <View className="mt-4 gap-3.5">
-                {expenseBreakdown.slice(0, 4).map((item) => {
-                  const category = getCategory(item.category);
+              <View className="mt-5 gap-3.5">
+                {pieSlices.map((slice) => {
                   const percentage =
                     monthExpense > 0
-                      ? Math.round((item.amount / monthExpense) * 100)
+                      ? Math.round((slice.amount / monthExpense) * 100)
                       : 0;
+                  const icon =
+                    slice.key === "other-categories"
+                      ? "🧾"
+                      : getCategory(slice.key).icon;
 
                   return (
-                    <View key={item.category} className="flex-row items-center">
+                    <View key={slice.key} className="flex-row items-center">
                       <View
                         className="h-9 w-9 items-center justify-center rounded-full"
-                        style={{ backgroundColor: `${item.color}1A` }}
+                        style={{ backgroundColor: `${slice.color}1A` }}
                       >
-                        <Text className="text-sm">{category.icon}</Text>
+                        <Text className="text-sm">{icon}</Text>
                       </View>
 
                       <View className="ml-3 flex-1">
                         <Text className="text-foreground text-sm font-medium">
-                          {category.label}
+                          {slice.label}
                         </Text>
                         <Text className="text-muted mt-0.5 text-xs">
                           {percentage}% of spending
@@ -426,20 +524,11 @@ export default function Index() {
                       </View>
 
                       <Text className="text-foreground text-sm font-semibold tabular-nums">
-                        {formatMoney(item.amount, currency)}
+                        {formatMoney(slice.amount, currency)}
                       </Text>
                     </View>
                   );
                 })}
-
-                {expenseBreakdown.length > 4 ? (
-                  <Text className="text-muted text-xs">
-                    +{expenseBreakdown.length - 4} more{" "}
-                    {expenseBreakdown.length - 4 === 1
-                      ? "category"
-                      : "categories"}
-                  </Text>
-                ) : null}
               </View>
             </>
           )}
@@ -537,6 +626,16 @@ export default function Index() {
           )}
         </View>
       </ScrollView>
+
+      <BudgetModal
+        visible={budgetModalOpen}
+        currentAmount={budget?.amount}
+        currency={currency}
+        currencySymbol={currencyInfo.symbol}
+        monthExpense={monthExpense}
+        onClose={() => setBudgetModalOpen(false)}
+        onSaved={refetchBudget}
+      />
     </SafeAreaView>
   );
 }

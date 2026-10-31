@@ -9,7 +9,6 @@ export const accountRouter = router({
       },
       orderBy: {
         createdAt: "asc",
-        isDefault: "desc",
       },
     });
     return accounts;
