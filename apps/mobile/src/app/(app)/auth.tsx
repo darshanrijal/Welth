@@ -99,6 +99,7 @@ export default function AuthScreen() {
               style={styles.glassButton}
               glassEffectStyle="regular"
               isInteractive
+              colorScheme="light"
             >
               <Pressable
                 style={[

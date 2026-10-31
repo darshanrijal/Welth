@@ -14,10 +14,14 @@ export default function AppLayout() {
   }
 
   const isLoggedIn = Boolean(session);
+  const isOnboardingComplete = Boolean(session?.user.isOnboardingComplete);
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={isLoggedIn}>
+      <Stack.Protected guard={isLoggedIn && !isOnboardingComplete}>
+        <Stack.Screen name="onboarding" />
+      </Stack.Protected>
+      <Stack.Protected guard={isLoggedIn && isOnboardingComplete}>
         <Stack.Screen name="(tabs)" />
       </Stack.Protected>
       <Stack.Protected guard={!isLoggedIn}>

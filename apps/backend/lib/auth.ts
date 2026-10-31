@@ -31,6 +31,20 @@ export const auth = betterAuth({
   trustedOrigins: [
     "welth://",
     "exp://192.168.1.13:8081",
-    "https://pika-tough-routinely.ngrok-free.app",
+    process.env.BETTER_AUTH_URL!,
   ],
+  user: {
+    additionalFields: {
+      isOnboardingComplete: {
+        type: "boolean",
+        defaultValue: false,
+        input: false,
+      },
+      currency: {
+        type: "string",
+        defaultValue: "NPR",
+        input: true,
+      },
+    },
+  },
 });
