@@ -1,0 +1,23 @@
+import { db } from "../../lib/db";
+import { transactionFilter } from "../../schemas/transaction";
+import { protectedProcedure, router } from "../trpc";
+
+export const transactionRouter = router({
+  getTransactions: protectedProcedure
+    .input(transactionFilter)
+    .query(async ({ input, ctx }) => {
+      const { type, accountId } = input;
+      const transctions = await db.transaction.findMany({
+        where: {
+          userId: ctx.user.id,
+          moneyAccountId: accountId ? accountId : undefined,
+          type: type ? type : undefined,
+        },
+        orderBy: {
+          date: "desc",
+        },
+      });
+
+      return transctions;
+    }),
+});

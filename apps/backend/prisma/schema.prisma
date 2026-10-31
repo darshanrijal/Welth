@@ -22,7 +22,7 @@ model User {
   currency             String  @default("NPR")
 
   money_accounts MoneyAccount[]
-  budgets        Budget[]
+  budget         Budget?
   transactions   Transaction[]
 
   @@unique([email])
@@ -102,7 +102,7 @@ model MoneyAccount {
 
 model Budget {
   id                 String    @id @default(cuid(2))
-  userId             String
+  userId             String    @unique
   amount             Float
   lastAlertSent      DateTime?
   lastAlertThreshold Int?
