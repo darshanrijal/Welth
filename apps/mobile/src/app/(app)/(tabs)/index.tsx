@@ -2,6 +2,7 @@ import { BudgetModal } from "@/components/budget-modal";
 import { getCurrency } from "@/components/currency-picker";
 import { ExpensePieChart, type PieSlice } from "@/components/expense-pie-chart";
 import { SafeAreaView } from "@/components/Styled_SAV";
+import { SwipeToDeleteRow } from "@/components/swipeable-row";
 import { CATEGORIES, type CategoryKey } from "@/constants";
 import { useAccountQuery } from "@/hooks/use-account-query";
 import { useBudgetQuery } from "@/hooks/use-budget-query";
@@ -14,6 +15,7 @@ import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -534,7 +536,7 @@ export default function Index() {
           )}
         </View>
 
-        <View className="mt-6">
+        <View className="mt-6 pb-20">
           <View className="mb-3 flex-row items-center justify-between">
             <Text className="text-foreground text-lg font-semibold">
               Recent activity
@@ -581,45 +583,63 @@ export default function Index() {
                 const isIncome = transaction.type === "INCOME";
 
                 return (
-                  <View
+                  <SwipeToDeleteRow
                     key={transaction.id}
-                    className={
-                      index === 0
-                        ? "flex-row items-center px-4 py-3.5"
-                        : "border-border flex-row items-center border-t px-4 py-3.5"
-                    }
+                    onDelete={() => {
+                      Alert.alert(
+                        "Delete this transaction",
+                        "Are you sure you want to delete this transaction? This action cannot be reversed.",
+                        [
+                          { text: "Cancel", style: "cancel" },
+                          {
+                            text: "Delete",
+                            style: "destructive",
+                            isPreferred: true,
+                          },
+                        ],
+                      );
+                    }}
                   >
                     <View
-                      className="h-10 w-10 items-center justify-center rounded-full"
-                      style={{ backgroundColor: `${category.color}1A` }}
-                    >
-                      <Text className="text-base">{category.icon}</Text>
-                    </View>
-
-                    <View className="ml-3 flex-1">
-                      <Text
-                        className="text-foreground text-sm font-medium"
-                        numberOfLines={1}
-                      >
-                        {transaction.description || category.label}
-                      </Text>
-                      <Text className="text-muted mt-0.5 text-xs">
-                        {category.label} ·{" "}
-                        {formatTransactionDate(transaction.date)}
-                      </Text>
-                    </View>
-
-                    <Text
                       className={
-                        isIncome
-                          ? "text-success text-sm font-semibold tabular-nums"
-                          : "text-foreground text-sm font-semibold tabular-nums"
+                        index === 0
+                          ? "flex-row items-center px-4 py-3.5"
+                          : "border-border flex-row items-center border-t px-4 py-3.5"
                       }
+                      style={{ zIndex: 100 }}
                     >
-                      {isIncome ? "+" : "−"}
-                      {formatMoney(transaction.amount, currency)}
-                    </Text>
-                  </View>
+                      <View
+                        className="h-10 w-10 items-center justify-center rounded-full"
+                        style={{ backgroundColor: `${category.color}1A` }}
+                      >
+                        <Text className="text-base">{category.icon}</Text>
+                      </View>
+
+                      <View className="ml-3 flex-1">
+                        <Text
+                          className="text-foreground text-sm font-medium"
+                          numberOfLines={1}
+                        >
+                          {transaction.description || category.label}
+                        </Text>
+                        <Text className="text-muted mt-0.5 text-xs">
+                          {category.label} ·{" "}
+                          {formatTransactionDate(transaction.date)}
+                        </Text>
+                      </View>
+
+                      <Text
+                        className={
+                          isIncome
+                            ? "text-success text-sm font-semibold tabular-nums"
+                            : "text-error text-sm font-semibold tabular-nums"
+                        }
+                      >
+                        {isIncome ? "+" : "-"}
+                        {formatMoney(transaction.amount, currency)}
+                      </Text>
+                    </View>
+                  </SwipeToDeleteRow>
                 );
               })}
             </View>
