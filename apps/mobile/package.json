@@ -9,6 +9,7 @@
     "@hookform/resolvers": "^6.0.2",
     "@repo/schemas": "workspace:*",
     "@repo/server": "workspace:*",
+    "@repo/constants": "workspace:*",
     "@tanstack/react-query": "^5",
     "@trpc/client": "^11",
     "@trpc/tanstack-react-query": "^11",

@@ -1,6 +1,10 @@
+import { createTransactionSchema } from "@repo/schemas";
 import { TRPCError } from "@trpc/server";
 import z from "zod";
-import { TransactionType } from "../../generated/prisma/enums";
+import {
+  TransactionMethod,
+  TransactionType,
+} from "../../generated/prisma/enums";
 import { db } from "../../lib/db";
 import { transactionFilter } from "../../schemas/transaction";
 import { protectedProcedure, router } from "../trpc";
@@ -67,5 +71,56 @@ export const transactionRouter = router({
           },
         });
       });
+    }),
+  createTransaction: protectedProcedure
+    .input(
+      createTransactionSchema.extend({
+        inputMethod: z.enum(TransactionMethod),
+      }),
+    )
+    .mutation(async ({ input, ctx }) => {
+      const userId = ctx.user.id;
+      const {
+        accountId,
+        amount,
+        category,
+        date,
+        type,
+        description,
+        inputMethod,
+      } = input;
+      const acc = await db.moneyAccount.findUnique({
+        where: { id: accountId, userId },
+      });
+      if (!acc) {
+        throw new TRPCError({ message: "No account found", code: "NOT_FOUND" });
+      }
+
+      const delta = type === "INCOME" ? -amount : +amount;
+
+      const [_, newTransaction] = await db.$transaction([
+        db.moneyAccount.update({
+          where: {
+            id: acc.id,
+          },
+          data: {
+            balance: acc.balance + delta,
+          },
+        }),
+        db.transaction.create({
+          data: {
+            amount: Number(amount),
+            category,
+            inputMethod,
+            type,
+            description,
+            date,
+            userId,
+            moneyAccountId: acc.id,
+          },
+        }),
+      ]);
+
+      return newTransaction;
     }),
 });

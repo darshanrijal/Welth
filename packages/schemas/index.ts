@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { type CategoryKey } from "@repo/constants";
+
 export const currencyCodeSchema = z
   .string()
   .trim()
@@ -25,3 +27,27 @@ export const onboardingSchema = z.object({
 });
 
 export type OnboardingValues = z.infer<typeof onboardingSchema>;
+
+export const createTransactionSchema = z.object({
+  type: z.enum(["EXPENSE", "INCOME"]),
+  amount: z
+    .string()
+    .trim()
+    .min(1, "Enter an amount")
+    .refine(
+      (v) => {
+        const normalized = v.replace(/,/g, "");
+        if (!/^\d+(\.\d+)?$/.test(normalized)) {
+          return false;
+        }
+        const parsed = Number.parseFloat(normalized);
+        return Number.isFinite(parsed) && parsed > 0;
+      },
+      { error: "Please enter a valid amount" },
+    ),
+  category: z.custom<CategoryKey>((v) => typeof v === "string"),
+  accountId: z.cuid2("Select a valid account"),
+  description: z.string().optional(),
+  date: z.date(),
+});
+export type CreateTransactionValues = typeof createTransactionSchema;

@@ -2,6 +2,7 @@ import type { inferRouterOutputs } from "@trpc/server";
 import type z from "zod";
 import type { transactionFilter } from "../schemas/transaction";
 import { accountRouter } from "./routers/account-router";
+import { transactionAIRouter } from "./routers/ai-router";
 import { budgetRouter } from "./routers/budget-router";
 import { onboardingRouter } from "./routers/onboarding";
 import { transactionRouter } from "./routers/transaction-router";
@@ -13,6 +14,7 @@ export const appRouter = router({
   account: accountRouter,
   budget: budgetRouter,
   transactions: transactionRouter,
+  ai: transactionAIRouter,
 });
 
 export type AppRouter = typeof appRouter;

@@ -4,14 +4,14 @@ import {
   buildDailySeries,
   TransactionsChart,
 } from "@/components/transaction-chart";
-import { CategoryKey, getCategoryConfig } from "@/constants";
 import { useAccountQuery } from "@/hooks/use-account-query";
-import { useTransactionMutation } from "@/hooks/use-transaction-mutation";
+import { useDeleteTransaction } from "@/hooks/use-transaction-mutation";
 import { useTransactionsQuery } from "@/hooks/use-transactions-query";
 import { authClient } from "@/lib/auth-client";
 import { shareCsv, toCsv } from "@/lib/csv";
 import { formatMoney } from "@/lib/format";
 import { Ionicons } from "@expo/vector-icons";
+import { CategoryKey, getCategoryConfig } from "@repo/constants";
 import type { Account, Transaction } from "@repo/server/router";
 import { format, isToday, isYesterday } from "date-fns";
 import { useMemo, useState } from "react";
@@ -57,7 +57,7 @@ export default function Transactions() {
   const { data: accounts = [] } = useAccountQuery();
   const { data: transactions = [] } = useTransactionsQuery({});
   const currency = authClient.useSession().data?.user.currency ?? "NPR";
-  const { mutate: deleteTransaction } = useTransactionMutation();
+  const { mutate: deleteTransaction } = useDeleteTransaction();
 
   return (
     <TransactionsScreen
