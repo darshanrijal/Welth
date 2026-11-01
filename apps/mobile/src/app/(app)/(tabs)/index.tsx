@@ -3,8 +3,10 @@ import { getCurrency } from "@/components/currency-picker";
 import { ExpensePieChart, type PieSlice } from "@/components/expense-pie-chart";
 import { SafeAreaView } from "@/components/Styled_SAV";
 import { SwipeToDeleteRow } from "@/components/swipeable-row";
+import { QUICK_ACTIONS } from "@/constants";
 import { useAccountQuery } from "@/hooks/use-account-query";
 import { useBudgetQuery } from "@/hooks/use-budget-query";
+import { useDeleteTransaction } from "@/hooks/use-transaction-mutation";
 import { useTransactionsQuery } from "@/hooks/use-transactions-query";
 import { authClient } from "@/lib/auth-client";
 import { formatMoney } from "@/lib/format";
@@ -23,27 +25,6 @@ import {
   Text,
   View,
 } from "react-native";
-
-const QUICK_ACTIONS = [
-  {
-    emoji: "📷",
-    label: "Scan receipt",
-    mode: "scan",
-    color: "#1A85FF",
-  },
-  {
-    emoji: "🎙️",
-    label: "Voice entry",
-    mode: "voice",
-    color: "#FF6B4A",
-  },
-  {
-    emoji: "➕",
-    label: "Add manually",
-    mode: "manual",
-    color: "#3DDC84",
-  },
-] as const;
 
 function formatTransactionDate(date: Date) {
   if (isToday(date)) {
@@ -79,6 +60,7 @@ export default function Index() {
   } = useTransactionsQuery({});
 
   const { data: budget, refetch: refetchBudget } = useBudgetQuery();
+  const { mutate: deleteTransaction } = useDeleteTransaction();
   const [budgetModalOpen, setBudgetModalOpen] = useState(false);
 
   const loading = sessionPending || accountsLoading || transactionsLoading;
@@ -425,7 +407,7 @@ export default function Index() {
               onPress={() =>
                 router.navigate({
                   pathname: "/(app)/(tabs)/add-transaction",
-                  params: { mode: action.mode },
+                  params: { mode: action.mode, t: String(Date.now()) },
                 })
               }
             >
@@ -569,7 +551,12 @@ export default function Index() {
                 className="bg-primary mt-4 rounded-full px-5 py-2.5"
                 accessibilityRole="button"
                 accessibilityLabel="Add transaction"
-                onPress={() => router.navigate("/(app)/(tabs)/add-transaction")}
+                onPress={() =>
+                  router.navigate({
+                    pathname: "/(app)/(tabs)/add-transaction",
+                    params: { mode: "manual", t: String(Date.now()) },
+                  })
+                }
               >
                 <Text className="text-primary-foreground text-sm font-semibold">
                   Add transaction
@@ -595,6 +582,13 @@ export default function Index() {
                             text: "Delete",
                             style: "destructive",
                             isPreferred: true,
+                            onPress: () =>
+                              deleteTransaction({
+                                transactionId: transaction.id,
+                                accountId: transaction.moneyAccountId,
+                                amount: transaction.amount,
+                                type: transaction.type,
+                              }),
                           },
                         ],
                       );
@@ -686,5 +680,18 @@ const styles = StyleSheet.create({
     height: 240,
     borderRadius: 120,
     backgroundColor: "rgba(34, 197, 94, 0.16)",
+  },
+  glassButton: {
+    height: 56,
+    borderRadius: 28,
+    alignSelf: "stretch",
+  },
+  glassPressable: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    paddingHorizontal: 20,
   },
 });

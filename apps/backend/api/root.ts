@@ -28,3 +28,6 @@ export type Transaction = inferRouterOutputs<
 export type Account = inferRouterOutputs<
   typeof appRouter
 >["account"]["getAccounts"][number];
+export type ExtractedTransaction = inferRouterOutputs<
+  typeof appRouter
+>["ai"]["extractFromReceipt"];

@@ -1,5 +1,6 @@
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
+import { Platform } from "react-native";
 
 export type CsvCell = string | number;
 
@@ -20,6 +21,23 @@ export function toCsv(header: string[], rows: CsvCell[][]): string {
 
 /** Writes the CSV to the cache directory and opens the system share sheet. */
 export async function shareCsv(filename: string, csv: string): Promise<void> {
+  if (Platform.OS === "web") {
+    const blob = new Blob([`\uFEFF${csv}`], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = filename;
+    link.rel = "noopener";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    return;
+  }
+
   if (!(await Sharing.isAvailableAsync())) {
     throw new Error("Sharing is not available on this device.");
   }

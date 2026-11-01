@@ -305,7 +305,7 @@ function TransactionsScreen({
             </Text>
           </View>
         }
-        renderItem={({ item: transaction, index }) => {
+        renderItem={({ item: transaction }) => {
           const config = getCategoryConfig(getCategory(transaction));
           const isIncome = transaction.type === "INCOME";
 

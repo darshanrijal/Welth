@@ -50,4 +50,4 @@ export const createTransactionSchema = z.object({
   description: z.string().optional(),
   date: z.date(),
 });
-export type CreateTransactionValues = typeof createTransactionSchema;
+export type CreateTransactionValues = z.infer<typeof createTransactionSchema>;

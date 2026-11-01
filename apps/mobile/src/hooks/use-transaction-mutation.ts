@@ -12,6 +12,9 @@ export function useDeleteTransaction() {
           queryKey: trpc.transactions.getTransactions.queryKey(),
         });
         queryClient.invalidateQueries({
+          queryKey: trpc.account.getAccounts.queryKey(),
+        });
+        queryClient.invalidateQueries({
           queryKey: trpc.budget.getBudget.queryKey(),
         });
       },

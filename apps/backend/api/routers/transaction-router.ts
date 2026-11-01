@@ -38,7 +38,7 @@ export const transactionRouter = router({
     )
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.user.id;
-      const { accountId, amount, transactionId, type } = input;
+      const { transactionId } = input;
 
       await db.$transaction(async (tx) => {
         const transaction = await tx.transaction.delete({
@@ -50,7 +50,7 @@ export const transactionRouter = router({
 
         const account = await tx.moneyAccount.findUnique({
           where: {
-            id: accountId,
+            id: transaction.moneyAccountId,
             userId,
           },
         });
@@ -61,7 +61,10 @@ export const transactionRouter = router({
           });
         }
 
-        const delta = transaction.type === "INCOME" ? -amount : amount;
+        const delta =
+          transaction.type === "INCOME"
+            ? -transaction.amount
+            : transaction.amount;
         await tx.moneyAccount.update({
           where: {
             id: account.id,
@@ -96,7 +99,7 @@ export const transactionRouter = router({
         throw new TRPCError({ message: "No account found", code: "NOT_FOUND" });
       }
 
-      const delta = type === "INCOME" ? -amount : +amount;
+      const delta = type === "INCOME" ? +amount : -amount;
 
       const [_, newTransaction] = await db.$transaction([
         db.moneyAccount.update({

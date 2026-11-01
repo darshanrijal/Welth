@@ -169,7 +169,7 @@ export function BudgetModal({
 
             <Text className="text-subtle mt-1 text-sm leading-5">
               {hasBudget
-                ? `You've spent ${formatMoney(monthExpense, currency)} this month.`
+                ? `You’ve spent ${formatMoney(monthExpense, currency)} this month.`
                 : "Choose how much you want to spend each month and we'll track it for you."}
             </Text>
 

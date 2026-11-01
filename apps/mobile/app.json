@@ -41,7 +41,20 @@
       "expo-web-browser",
       "expo-asset",
       "expo-secure-store",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Welth uses your camera to scan receipts and fill in transactions for you."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Welth uses your microphone to record short voice notes for transactions."
+        }
+      ],
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true,
