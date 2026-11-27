@@ -14,7 +14,7 @@ import {
 
 export type CurrencyEntry = { code: string; name: string; symbol: string };
 
-export const AllCurrencies: CurrencyEntry[] = cc
+const AllCurrencies: CurrencyEntry[] = cc
   .codes()
   .map((code) => ({
     code,
