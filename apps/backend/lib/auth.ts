@@ -30,7 +30,9 @@ export const auth = betterAuth({
   socialProviders: googleProvider ? { google: googleProvider } : {},
   trustedOrigins: [
     "welth://",
-    "exp://192.168.1.2:8081",
+    ...(process.env.NODE_ENV !== "production"
+      ? ["exp://192.168.1.2:8081"]
+      : []),
     process.env.BETTER_AUTH_URL!,
   ],
   user: {
