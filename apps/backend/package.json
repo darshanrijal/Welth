@@ -7,7 +7,8 @@
     "dev": "bun --watch index.ts",
     "start": "bun index.ts",
     "check-types": "tsc --noEmit",
-    "ngrok": "ngrok http --domain=pika-tough-routinely.ngrok-free.app 8000"
+    "ngrok": "ngrok http --domain=pika-tough-routinely.ngrok-free.app 8000",
+    "postinstall": "prisma generate"
   },
   "devDependencies": {
     "@types/bun": "latest",
