@@ -25,7 +25,7 @@ import {
 import type { ExtractedTransaction } from "@repo/server/router";
 import { useMutation } from "@tanstack/react-query";
 import { format, isToday, isYesterday } from "date-fns";
-import { CameraView, useCameraPermissions } from "expo-camera";
+import { CameraView, type FlashMode, useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
@@ -157,6 +157,7 @@ export default function AddTransaction() {
   } | null>(null);
   const [inputMethod, setInputMethod] = useState<InputMethod>("MANUAL");
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [cameraReady, setCameraReady] = useState(false);
 
   const paramKey = params.t ?? params.mode;
   if (paramKey !== lastParamKey) {
@@ -164,6 +165,7 @@ export default function AddTransaction() {
 
     if (isMode(params.mode)) {
       setMode(params.mode);
+      setCameraReady(false);
       setVoiceOpen(params.mode === "voice");
     }
   }
@@ -228,7 +230,7 @@ export default function AddTransaction() {
     uri: string;
     base64: string;
   } | null>(null);
-  const [flash, setFlash] = useState<"off" | "on">("off");
+  const [flash, setFlash] = useState<FlashMode>("off");
   const [scanError, setScanError] = useState<string | null>(null);
 
   const scanProgress = useSharedValue(0);
@@ -276,6 +278,7 @@ export default function AddTransaction() {
   const selectMode = (nextMode: Mode) => {
     Keyboard.dismiss();
     setMode(nextMode);
+    setCameraReady(false);
 
     if (nextMode === "voice") {
       setVoiceOpen(true);
@@ -327,7 +330,7 @@ export default function AddTransaction() {
   };
 
   const takePhoto = async () => {
-    if (!cameraRef.current || capturing) {
+    if (!cameraRef.current || capturing || !cameraReady) {
       return;
     }
 
@@ -1074,15 +1077,22 @@ export default function AddTransaction() {
                       <CameraView
                         ref={cameraRef}
                         facing="back"
-                        flash={flash}
                         mode="picture"
+                        flash={flash}
+                        enableTorch={flash === "on"}
+                        onCameraReady={() => setCameraReady(true)}
+                        onMountError={(event) =>
+                          setScanError(
+                            event.message || "The camera couldn't start.",
+                          )
+                        }
                         style={StyleSheet.absoluteFill}
                       />
 
-                      <View className="absolute inset-x-0 top-0 z-10 flex-row items-center justify-between bg-black/30 px-4 py-3">
-                        <View className="flex-row items-center gap-2">
+                      <View className="absolute inset-x-0 top-0 z-10 flex-row items-start justify-between gap-3 px-4 pt-3">
+                        <View className="flex-row items-center gap-2 rounded-full bg-black/35 px-3 py-1.5">
                           <View className="h-1.5 w-1.5 rounded-full bg-green-400" />
-                          <Text className="text-[11px] font-medium text-white/85">
+                          <Text className="text-[11px] font-medium text-white/90">
                             Align receipt inside the frame
                           </Text>
                         </View>
@@ -1093,17 +1103,18 @@ export default function AddTransaction() {
                           accessibilityLabel={
                             flash === "on" ? "Turn flash off" : "Turn flash on"
                           }
+                          accessibilityState={{ selected: flash === "on" }}
                           onPress={() =>
                             setFlash((current) =>
                               current === "on" ? "off" : "on",
                             )
                           }
-                          className="h-8 w-8 items-center justify-center rounded-full bg-black/35"
+                          className="h-9 w-9 items-center justify-center rounded-full bg-black/40"
                         >
                           <Ionicons
                             name={flash === "on" ? "flash" : "flash-off"}
-                            size={16}
-                            color="#fff"
+                            size={17}
+                            color={flash === "on" ? "#FDE68A" : "#FFFFFF"}
                           />
                         </Pressable>
                       </View>
@@ -1131,13 +1142,24 @@ export default function AddTransaction() {
                         style={[styles.laser, laserStyle]}
                       />
 
-                      <View className="absolute inset-x-0 bottom-0 items-center bg-black/25 pt-3 pb-4">
+                      <View
+                        pointerEvents="box-none"
+                        className="absolute inset-x-0 bottom-0 items-center pt-3 pb-6"
+                      >
                         <Pressable
                           accessibilityRole="button"
                           accessibilityLabel="Capture receipt"
-                          disabled={capturing}
+                          disabled={capturing || !cameraReady}
                           onPress={takePhoto}
                           className="h-16 w-16 items-center justify-center rounded-full border-4 border-white/80"
+                          style={{
+                            opacity: cameraReady ? 1 : 0.6,
+                            shadowColor: "#000",
+                            shadowOpacity: 0.35,
+                            shadowRadius: 10,
+                            shadowOffset: { width: 0, height: 2 },
+                            elevation: 4,
+                          }}
                         >
                           <View className="bg-card h-12 w-12 items-center justify-center rounded-full">
                             {capturing ? (

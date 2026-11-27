@@ -28,6 +28,30 @@ export const onboardingSchema = z.object({
 
 export type OnboardingValues = z.infer<typeof onboardingSchema>;
 
+export const createAccountSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Enter an account name")
+    .max(40, "Keep the name under 40 characters"),
+  type: z.enum(["CASH", "BANK", "CREDIT_CARD", "SAVINGS"]),
+  balance: z
+    .string()
+    .trim()
+    .refine(
+      (v) => {
+        const normalized = v.replace(/,/g, "");
+        if (!/^\d+(\.\d{1,2})?$/.test(normalized)) {
+          return false;
+        }
+        return Number.isFinite(Number.parseFloat(normalized));
+      },
+      { error: "Enter a valid starting balance" },
+    ),
+});
+
+export type CreateAccountValues = z.infer<typeof createAccountSchema>;
+
 export const createTransactionSchema = z.object({
   type: z.enum(["EXPENSE", "INCOME"]),
   amount: z

@@ -286,14 +286,15 @@ function TransactionsScreen({
   );
 
   return (
-    <SafeAreaView className="bg-background flex-1">
+    <SafeAreaView className="bg-background flex-1" edges={["top"]}>
       <Animated.FlatList
         data={filtered}
         keyExtractor={(t) => t.id}
         itemLayoutAnimation={LinearTransition}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={{ paddingBottom: 32 }}
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={{ paddingBottom: 128 }}
         ListHeaderComponent={header}
         ListEmptyComponent={
           <View className="items-center px-8 py-16">

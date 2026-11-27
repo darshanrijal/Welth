@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import type { Account } from "@repo/server/router";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 
-const ACCOUNT_ICONS: Record<
+export const ACCOUNT_ICONS: Record<
   Account["type"],
   React.ComponentProps<typeof Ionicons>["name"]
 > = {
@@ -14,7 +14,7 @@ const ACCOUNT_ICONS: Record<
   SAVINGS: "trending-up",
 };
 
-const ACCOUNT_LABELS: Record<Account["type"], string> = {
+export const ACCOUNT_LABELS: Record<Account["type"], string> = {
   CASH: "Cash",
   BANK: "Bank account",
   CREDIT_CARD: "Credit card",

@@ -72,7 +72,7 @@ export default function TabLayout() {
         <NativeTabs.Trigger.Label>Add</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="assistant">
+      <NativeTabs.Trigger name="assistant" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Icon sf="sparkles" md="auto_awesome" />
         <NativeTabs.Trigger.Label>Assistant</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
